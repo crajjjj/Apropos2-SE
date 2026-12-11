@@ -211,6 +211,7 @@ Precondition: Misc Effects page.
 | 12.6 | Export/Import | **Export Settings** then **Import Settings** | Settings round-trip correctly |
 | 12.7 | Restore defaults | **Restore Default Settings** | All MCM options return to defaults |
 | 12.8 | Save/reload | Save mid-scene, reload | GameLoaded re-registers events; scene state sane; no orphaned scripts |
+| 12.9 | Player tracked before any scene (1.0024) | New game (or a save that never had a scene): install, open Wear And Tear Actors; then save and reload a save whose player is not tracked | The player's Vaginal / Anal / Oral states show right after install, with no scene run (not "Player is not currently tracked for Wear and Tear."); on load of an installed save the player is tracked again if they were not (log: "Tracking the player"); a player already tracked keeps their values |
 
 ---
 

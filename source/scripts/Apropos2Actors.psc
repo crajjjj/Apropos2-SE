@@ -387,6 +387,22 @@ Apropos2ActorAlias Function GetTrackedActorOrStartTracking(Actor anActor)
     Return aproposActor
 EndFunction
 
+; Tracks the player from the moment Apropos is ready instead of from the first scene, so
+; the MCM and anything reading the player's wear and tear sees them right away. The
+; system alias calls it at the end of install and on every load once installed; it does
+; nothing while the player holds a slot. A player whose wear and tear has healed drops
+; out of tracking on the degrade tick and is picked up again on the next load.
+Function TrackPlayer()
+    If !Actors
+        Return
+    EndIf
+    Actor player = Game.GetPlayer()
+    If IsNotTracked(player)
+        Log("Tracking the player")
+        TrackActor(player)
+    EndIf
+EndFunction
+
 Apropos2ActorAlias Function GetAproposActor(Actor anActor)
     String actorName = anActor.GetDisplayName()
 

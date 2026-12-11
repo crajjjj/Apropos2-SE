@@ -37,6 +37,10 @@ Event OnPlayerLoadGame()
         Framework.GameLoaded()
         PlayerDescriptions.GameLoaded()
 
+        If IsInstalled
+            ActorsLib.TrackPlayer()
+        EndIf
+
         SendModEvent("Apropos2GameLoaded")
     ElseIf !IsInstalled && !ForcedOnce && GetState() == "" && Config.CheckSystem()
         Utility.Wait(0.1)
@@ -101,6 +105,7 @@ Bool Function SetupSystem()
     GoToState("Ready")
     Widgets.Enabled = True
     Framework.GoToState("Enabled")
+    ActorsLib.TrackPlayer()
     Config.Verbose("Apropos2 v" + GetVersionString() + " - Ready!", Source="Apropos2SystemAlias")
     Return True
 EndFunction
