@@ -112,10 +112,15 @@ Function SetUpAproposActors()
     ; Actors[48] = Actor48
     ; Actors[49] = Actor49
 
+    ; Clear NPC Trackings rebuilds the slots too: the one tracking the player keeps them
+    ; (Setup would drop the player and leave their values for the next actor tracked there).
+    Actor player = Game.GetPlayer()
     Int i = 0
     While i < Actors.Length
         Actors[i] = GetNthAlias(i) As Apropos2ActorAlias
-        Actors[i].Setup()
+        If Actors[i].GetState() != "Tracking" || Actors[i].GetActor() != player
+            Actors[i].Setup()
+        EndIf
         i += 1
     EndWhile
 EndFunction
@@ -178,10 +183,11 @@ Function ProcessStageStart(Actor primaryActor, Actor[] all_actors)
 EndFunction
 
 Function ClearTrackedNPCActors()
+    Actor player = Game.GetPlayer()
     Int i = 0
     While i < Actors.Length
         Apropos2ActorAlias anAlias = Actors[i]
-        If anAlias.GetState() != "ReadyForTracking" && anAlias.GetActor() != PlayerRef
+        If anAlias.GetState() != "ReadyForTracking" && anAlias.GetActor() != player
             Actors[i].CleanupAndClearTracking()
         EndIf
         i += 1
@@ -390,8 +396,8 @@ EndFunction
 ; Tracks the player from the moment Apropos is ready instead of from the first scene, so
 ; the MCM and anything reading the player's wear and tear sees them right away. The
 ; system alias calls it at the end of install and on every load once installed; it does
-; nothing while the player holds a slot. A player whose wear and tear has healed drops
-; out of tracking on the degrade tick and is picked up again on the next load.
+; nothing while the player holds a slot. The player keeps the slot once healed
+; (Apropos2ActorAlias.HealPlayer) and through Clear NPC Trackings.
 Function TrackPlayer()
     If !Actors
         Return

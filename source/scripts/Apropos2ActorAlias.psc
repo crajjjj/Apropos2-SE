@@ -293,6 +293,14 @@ State Tracking
     Event OnUpdateGameTime()
         UnregisterForUpdateGameTime()
 
+        ; The player stays tracked once healed. With nothing left to heal a degrade pass
+        ; would only rebuild the body and resync the tattoos every period for nothing.
+        If GetActor() == PlayerRef && !HasWearTearLeft()
+            _lastGameTime = Utility.GetCurrentGameTime()
+            RegisterForSingleUpdateGameTime(Config.FrequencyWearTearDegrade)
+            Return
+        EndIf
+
         If _lastGameTime == 0.0
             _lastGameTime  = Utility.GetCurrentGameTime()
         EndIf       
@@ -883,7 +891,11 @@ State Tracking
         _lastOralSexPass += 1
 
         If (_vaginalWearTear <= 1 && _analWearTear <= 1 && _oralWearTear <= 1)
-            CleanupAndClearTracking()
+            If GetActor() == PlayerRef
+                HealPlayer()
+            Else
+                CleanupAndClearTracking()
+            EndIf
         EndIf
     EndFunction
 
@@ -1335,51 +1347,10 @@ State ClearTracking
             SendWearTearStateChanged(anActor, "Vaginal", _vaginalState, 0)
         EndIf
 
-        _oralState = 0
-        _oralWearTear = 0
-        _lastOralSexPass = 0
-
-        _analState = 0
-        _analWearTear = 0
-        _lastAnalSexPass = 0
-
-        _vaginalState = 0
-        _vaginalWearTear = 0
-        _lastVaginalSexPass = 0    
-
-        _abuseVaginalWearTear = 0
-        _abuseAnalWearTear = 0
-        _abuseOralWearTear = 0
-
-        _abuseVaginalState = 0
-        _abuseAnalState = 0
-        _abuseOralState = 0
-        _lacrimaAbusePending = False
-
-        _creatureAbuseVaginalWearTear = 0
-        _creatureAbuseAnalWearTear = 0
-        _creatureAbuseOralWearTear = 0
-
-        _creatureAbuseVaginalState = 0
-        _creatureAbuseAnalState = 0
-        _creatureAbuseOralState = 0
-
-        _daedricAbuseVaginalWearTear = 0
-        _daedricAbuseAnalWearTear = 0
-        _daedricAbuseOralWearTear = 0
-
-        _daedricAbuseVaginalState = 0
-        _daedricAbuseAnalState = 0
-        _daedricAbuseOralState = 0        
-
-        _deferredWTChange = ""
-        _deferredWTChangeEffectiveVoice = ""
-        _deferredWTChangeBodyPart = ""        
+        ResetWearTearValues()
 
         _currentHour = 0
         _lastGameTime = 0.0
-
-        _lastActiveActorArousal = 0
 
         GoToState("ReadyForTracking")
     EndEvent
@@ -1571,6 +1542,93 @@ Function StopLacrimaTears(Actor anActor)
         Lacrima.StopCrying(anActor, True)
         Lacrima.WipeTears(anActor)
     EndIf
+EndFunction
+
+; Zeroes every wear and tear and abuse value and state, and what goes with them. The
+; caller removes the effects first (textures, spells, morphs, tears).
+Function ResetWearTearValues()
+    _oralState = 0
+    _oralWearTear = 0
+    _lastOralSexPass = 0
+
+    _analState = 0
+    _analWearTear = 0
+    _lastAnalSexPass = 0
+
+    _vaginalState = 0
+    _vaginalWearTear = 0
+    _lastVaginalSexPass = 0
+
+    _abuseVaginalWearTear = 0
+    _abuseAnalWearTear = 0
+    _abuseOralWearTear = 0
+
+    _abuseVaginalState = 0
+    _abuseAnalState = 0
+    _abuseOralState = 0
+    _lacrimaAbusePending = False
+
+    _creatureAbuseVaginalWearTear = 0
+    _creatureAbuseAnalWearTear = 0
+    _creatureAbuseOralWearTear = 0
+
+    _creatureAbuseVaginalState = 0
+    _creatureAbuseAnalState = 0
+    _creatureAbuseOralState = 0
+
+    _daedricAbuseVaginalWearTear = 0
+    _daedricAbuseAnalWearTear = 0
+    _daedricAbuseOralWearTear = 0
+
+    _daedricAbuseVaginalState = 0
+    _daedricAbuseAnalState = 0
+    _daedricAbuseOralState = 0
+
+    _deferredWTChange = ""
+    _deferredWTChangeEffectiveVoice = ""
+    _deferredWTChangeBodyPart = ""
+
+    _lastActiveActorArousal = 0
+EndFunction
+
+; True while anything is left to heal: a wear and tear or abuse value, a stage, or a
+; Lacrima cry this alias started.
+Bool Function HasWearTearLeft()
+    If _vaginalWearTear > 0 || _analWearTear > 0 || _oralWearTear > 0
+        Return True
+    ElseIf _vaginalState > 0 || _analState > 0 || _oralState > 0
+        Return True
+    ElseIf _abuseVaginalWearTear > 0 || _abuseAnalWearTear > 0 || _abuseOralWearTear > 0
+        Return True
+    ElseIf _creatureAbuseVaginalWearTear > 0 || _creatureAbuseAnalWearTear > 0 || _creatureAbuseOralWearTear > 0
+        Return True
+    ElseIf _daedricAbuseVaginalWearTear > 0 || _daedricAbuseAnalWearTear > 0 || _daedricAbuseOralWearTear > 0
+        Return True
+    EndIf
+    Return _lacrimaCrying
+EndFunction
+
+; A healed NPC leaves tracking (CleanupAndClearTracking), but the player keeps the slot:
+; the same cleanup and reset, without leaving the Tracking state, so a scene that starts
+; meanwhile can not track the player in a second slot. Called from the Tracking state,
+; where the Tracking-scoped helpers below have their real bodies.
+Function HealPlayer()
+    If !HasWearTearLeft()
+        Return
+    EndIf
+    Actor anActor = GetActor()
+    If !anActor
+        Return
+    EndIf
+    Log("The player has healed; clearing their wear and tear, keeping them tracked")
+    RemoveAllAbuseTextures(anActor, True)
+    StopLacrimaTears(anActor)
+    DispellAllSpells(anActor)
+    ClearWTMorphs()
+    SendWearTearStateChanged(anActor, "Oral", _oralState, 0)
+    SendWearTearStateChanged(anActor, "Anal", _analState, 0)
+    SendWearTearStateChanged(anActor, "Vaginal", _vaginalState, 0)
+    ResetWearTearValues()
 EndFunction
 
 ; UBE (Ultimate Body Enhancer) races have their own body and head UVs, so the stock abuse textures

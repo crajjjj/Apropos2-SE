@@ -212,6 +212,8 @@ Precondition: Misc Effects page.
 | 12.7 | Restore defaults | **Restore Default Settings** | All MCM options return to defaults |
 | 12.8 | Save/reload | Save mid-scene, reload | GameLoaded re-registers events; scene state sane; no orphaned scripts |
 | 12.9 | Player tracked before any scene (1.0024) | New game (or a save that never had a scene): install, open Wear And Tear Actors; then save and reload a save whose player is not tracked | The player's Vaginal / Anal / Oral states show right after install, with no scene run (not "Player is not currently tracked for Wear and Tear."); on load of an installed save the player is tracked again if they were not (log: "Tracking the player"); a player already tracked keeps their values |
+| 12.10 | Player stays tracked when healed (1.0024) | Raise the player's W&T (or set it in **Wear And Tear Actors**), then wait/sleep until it heals back to 1 or less | Textures, debuffs, morphs and tears clear as before (log: "The player has healed ..."), but the page still lists the player's states, now at the lowest stage; later degrade periods leave the clean player alone (no body rebuild, no tattoo resync). An NPC healed the same way still leaves the NPC list |
+| 12.11 | Clear NPC Trackings keeps the player (1.0024) | With the player and some NPCs tracked, click **Clear NPC Trackings** | NPC list empties; the player keeps their states. The next NPC tracked starts from zero, never with the player's values |
 
 ---
 
