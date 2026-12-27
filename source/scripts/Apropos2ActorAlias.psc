@@ -1827,9 +1827,19 @@ Function SetWTMorphs()
 		Return
 	EndIf
 	JValue.retain(names)
-	Bool v1 = ChangeWTMorph(anActor, JMap.getStr(names, "v1"), 0.111 * _vaginalState)
-	Bool v2 = ChangeWTMorph(anActor, JMap.getStr(names, "v2"), 0.111 * _vaginalState)
-	Bool a1 = ChangeWTMorph(anActor, JMap.getStr(names, "a1"), 0.111 * _analState)
+	; The file's top-level names are 3BA sliders. A UBE body has none of them: its own
+	; sliders sit in the "ube" block, each with an optional "<slot>Scale" factor, since
+	; UBE's Vagina_spread opens much wider at 1.0 than 3BA's Labiaspread + VaginaHole.
+	int morphs = names
+	If IsUbeActor(anActor)
+		int ube = JMap.getObj(names, "ube")
+		If ube
+			morphs = ube
+		EndIf
+	EndIf
+	Bool v1 = ChangeWTMorph(anActor, morphs, "v1", 0.111 * _vaginalState)
+	Bool v2 = ChangeWTMorph(anActor, morphs, "v2", 0.111 * _vaginalState)
+	Bool a1 = ChangeWTMorph(anActor, morphs, "a1", 0.111 * _analState)
 	JValue.release(names)
 	; without 3D nothing is lost: RaceMenu applies the stored morphs when the body loads
 	If (v1 || v2 || a1) && anActor.Is3dLoaded()
@@ -1837,9 +1847,14 @@ Function SetWTMorphs()
 	EndIf
 EndFunction
 
-; True when the morph had another value before
-Bool Function ChangeWTMorph(Actor anActor, String morphName, Float value)
-	If morphName == "" || Math.abs(NiOverride.GetBodyMorph(anActor, morphName, "WTMorph") - value) < 0.001
+; Sets the morph named at `slot` in the morphs map. True when it had another value before.
+Bool Function ChangeWTMorph(Actor anActor, Int morphs, String slot, Float value)
+	String morphName = JMap.getStr(morphs, slot)
+	If morphName == ""
+		Return False
+	EndIf
+	value = value * JMap.getFlt(morphs, slot + "Scale", 1.0)
+	If Math.abs(NiOverride.GetBodyMorph(anActor, morphName, "WTMorph") - value) < 0.001
 		Return False
 	EndIf
 	NiOverride.SetBodyMorph(anActor, morphName, "WTMorph", value)

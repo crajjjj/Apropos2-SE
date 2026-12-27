@@ -1,5 +1,11 @@
 {
 	"v1":"Labiaspread",
 	"v2":"VaginaHole",
-	"a1":"AnalLoose_v2"
+	"a1":"AnalLoose_v2",
+	"ube":{
+		"v1":"Vagina_spread",
+		"v1Scale":0.6,
+		"a1":"AnusSpread",
+		"a1Scale":0.8
+	}
 }
