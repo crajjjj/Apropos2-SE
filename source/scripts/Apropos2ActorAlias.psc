@@ -1810,39 +1810,49 @@ Function Debug(String msg)
     Config.Debug(msg, Source="Apropos2ActorAlias")
 EndFunction
 
+; Every scene, orgasm and degrade period comes through here, mostly with the levels unchanged.
+; UpdateModelWeight rebuilds the whole body, so it only runs when a value really changes. What
+; is on the body is asked from RaceMenu, not remembered here: the alias changes actors.
 Function SetWTMorphs()
 	if !Config.WearTearMorph
 		return
 	endif
-	Actor anActor = GetActor()	
-	NiOverride.SetBodyMorph(anActor,WTMorphName("v1"), "WTMorph",0.111*_vaginalState)
-	NiOverride.SetBodyMorph(anActor,WTMorphName("v2"), "WTMorph",0.111*_vaginalState)
-	NiOverride.SetBodyMorph(anActor,WTMorphName("a1"), "WTMorph",0.111*_analState)
-	If(anActor.Is3dLoaded())
+	Actor anActor = GetActor()
+	String fullPath = GenerateFullPath("WearAndTear_Morphs")
+	If !anActor || !CheckFileExists(fullPath)
+		Return
+	EndIf
+	int names = JValue.readFromFile(fullPath)
+	If names == 0
+		Return
+	EndIf
+	JValue.retain(names)
+	Bool v1 = ChangeWTMorph(anActor, JMap.getStr(names, "v1"), 0.111 * _vaginalState)
+	Bool v2 = ChangeWTMorph(anActor, JMap.getStr(names, "v2"), 0.111 * _vaginalState)
+	Bool a1 = ChangeWTMorph(anActor, JMap.getStr(names, "a1"), 0.111 * _analState)
+	JValue.release(names)
+	; without 3D nothing is lost: RaceMenu applies the stored morphs when the body loads
+	If (v1 || v2 || a1) && anActor.Is3dLoaded()
 		NiOverride.UpdateModelWeight(anActor)
 	EndIf
+EndFunction
+
+; True when the morph had another value before
+Bool Function ChangeWTMorph(Actor anActor, String morphName, Float value)
+	If morphName == "" || Math.abs(NiOverride.GetBodyMorph(anActor, morphName, "WTMorph") - value) < 0.001
+		Return False
+	EndIf
+	NiOverride.SetBodyMorph(anActor, morphName, "WTMorph", value)
+	Return True
 EndFunction
 
 Function ClearWTMorphs()
 	Actor anActor = GetActor()
+	If !anActor || !NiOverride.HasBodyMorphKey(anActor, "WTMorph")
+		Return
+	EndIf
 	NiOverride.ClearBodyMorphKeys(anActor,"WTMorph")
 	If(anActor.Is3dLoaded())
 		NiOverride.UpdateModelWeight(anActor)
 	EndIf
-EndFunction
-
-String Function WTMorphName(String name)
-
-    String fullPath = GenerateFullPath("WearAndTear_Morphs")
-    If CheckFileExists(fullPath)
-        int jobj = JValue.readFromFile(fullPath)
-
-        If jobj != 0 
-            JValue.retain(jobj)
-            String MorphName = JMap.getStr(jobj, name)
-            JValue.release(jobj)
-            Return MorphName
-        EndIf
-    EndIf
-    Return ""
 EndFunction
